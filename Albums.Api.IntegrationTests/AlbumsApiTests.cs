@@ -31,4 +31,18 @@ public class AlbumsApiTests : IClassFixture<CustomWebApplicationFactory>
         Assert.True(result.Success);
         Assert.NotNull(result.Data);
     }
+
+    [Fact]
+    public async Task GetAlbumById_ReturnsSuccessAndAlbum()
+    {
+        // Arrange
+        var albumId = "a9d891ac-05ef-4d0f-a9f6-9f7e3eefd18b";
+        // Act
+        var response = await _client.GetAsync($"v1/album/{albumId}");
+        // Assert
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<Result>();
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
+    }
 }

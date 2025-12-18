@@ -158,3 +158,5 @@ app.MapDelete("v1/album/{id}", async (IAlbumRepository repo, Guid id) =>
 .Produces(StatusCodes.Status404NotFound);
 
 app.Run();
+
+public partial class Program { }

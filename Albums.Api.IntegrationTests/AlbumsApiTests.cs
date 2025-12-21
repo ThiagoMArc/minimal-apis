@@ -77,23 +77,64 @@ public class AlbumsApiTests : IClassFixture<CustomWebApplicationFactory>
         Assert.NotNull(createdAlbum?.Id);
     }
 
-    [Fact]
-    public async Task RegisterAlbum_ReturnsBadRequest_WhenInvalidAlbumIsProvided()
+    [Theory]
+    [MemberData(nameof(GetAlbumInvalidData))]
+    public async Task RegisterAlbum_ReturnsBadRequest_WhenInvalidAlbumDataIsProvided(AlbumViewModel album)
     {
-        //Arrange
-        var album = new AlbumViewModel
-        {
-            Title = "",
-            Artist = "Teste Artist 3",
-            Year = 2024,
-            TrackList = ["Track 1", "Track 2", "Track 4"]
-        };
-
-        //Act
+        // Arrange & Act
         var responsePost = await _client.PostAsJsonAsync("v1/album", album);
 
         //Assert
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, responsePost.StatusCode);
+    }
+
+    public static IEnumerable<object[]?> GetAlbumInvalidData()
+    {
+        var albumData = new List<object[]>
+            {
+                new object[]
+                {
+                    new AlbumViewModel
+                    {
+                        Title = "",
+                        Artist = "An Artist",
+                        Year = 2022,
+                        TrackList = ["Track 1", "Track 2"]
+                    }
+                },
+                new object[]
+                {
+                    new AlbumViewModel
+                    {
+                        Title = "An Album",
+                        Artist = "",
+                        Year = 2022,
+                        TrackList = ["Track 1", "Track 2"]
+                    }
+                },
+                new object[]
+                {
+                    new AlbumViewModel
+                    {
+                        Title = "An Album",
+                        Artist = "An Artist",
+                        Year = -2002,
+                        TrackList = ["Track 1", "Track 2"]
+                    }
+                },
+                new object[]
+                {
+                    new AlbumViewModel
+                    {
+                        Title = "An Album",
+                        Artist = "An Artist",
+                        Year = 2022,
+                        TrackList = []
+                    }
+                }
+            };
+
+        return albumData;
     }
 
     [Fact]

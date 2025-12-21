@@ -62,13 +62,13 @@ app.MapPost("v1/album/info", async (IAlbumRepository repo, AlbumFilterViewModel 
     if (albumFilter != null)
     {
         if (!string.IsNullOrEmpty(albumFilter.Artist))
-            predicate = a => a.Artist.ToLowerInvariant() == albumFilter.Artist.ToLowerInvariant();
+            predicate = a => string.Equals(a.Artist, albumFilter.Artist, StringComparison.InvariantCultureIgnoreCase);
 
         if (!string.IsNullOrEmpty(albumFilter.Title))
-            predicate = predicate + (a => a.Title.ToLowerInvariant() == albumFilter.Title.ToLowerInvariant());
+            predicate += a => string.Equals(a.Title, albumFilter.Title, StringComparison.InvariantCultureIgnoreCase);
 
         if (albumFilter.Year != null)
-            predicate = predicate + (a => a.Year == albumFilter.Year);
+            predicate += a => a.Year == albumFilter.Year.Value;
     }
 
     IEnumerable<Album>? result = predicate != null ? repo.Where(predicate) :
@@ -88,7 +88,11 @@ app.MapPost("v1/album", async (IAlbumRepository repo, AlbumViewModel albumViewMo
     albumViewModel.Validate();
 
     if (!albumViewModel.IsValid)
-        return Results.BadRequest(albumViewModel.Notifications);
+        return Results.BadRequest(new Result(false, "Invalid request", albumViewModel.Notifications));
+
+    if (repo.Where(a => string.Equals(a.Title, albumViewModel.Title, StringComparison.InvariantCultureIgnoreCase)
+                     && string.Equals(a.Artist, albumViewModel.Artist, StringComparison.InvariantCultureIgnoreCase)).Any())
+        return Results.BadRequest(new Result(false, "Album already exists", new { }));
 
     Album album = albumViewModel.ToEntity();
 

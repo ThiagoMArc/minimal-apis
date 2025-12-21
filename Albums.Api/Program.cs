@@ -63,7 +63,7 @@ app.MapPost("v1/album/info", async (IAlbumRepository repo, AlbumFilterViewModel 
     {
         if (!string.IsNullOrEmpty(albumFilter.Artist))
             predicate = a => a.Artist.ToLowerInvariant() == albumFilter.Artist.ToLowerInvariant();
-        
+
         if (!string.IsNullOrEmpty(albumFilter.Title))
             predicate = predicate + (a => a.Title.ToLowerInvariant() == albumFilter.Title.ToLowerInvariant());
 
@@ -85,6 +85,8 @@ app.MapPost("v1/album/info", async (IAlbumRepository repo, AlbumFilterViewModel 
 
 app.MapPost("v1/album", async (IAlbumRepository repo, AlbumViewModel albumViewModel) =>
 {
+    albumViewModel.Validate();
+
     if (!albumViewModel.IsValid)
         return Results.BadRequest(albumViewModel.Notifications);
 
@@ -93,7 +95,7 @@ app.MapPost("v1/album", async (IAlbumRepository repo, AlbumViewModel albumViewMo
     repo.Add(album);
     await repo.SaveChangesAsync();
 
-    return Results.Created($"v1/album/{album.Id}", new Result(true, "Registro criado com sucesso", album));
+    return Results.Created($"v1/album/{album.Id}", new Result(true, "Successfully created", album));
 })
 .WithName("CreateAlbum")
 .WithOpenApi(operation => new(operation)
@@ -110,23 +112,23 @@ app.MapPut("v1/album/{id}",
       if (album is null)
           return Results.NotFound();
 
-      if(!string.IsNullOrWhiteSpace(albumViewModel.Title))
-        album.Title = albumViewModel.Title;
-      
-      if(!string.IsNullOrWhiteSpace(albumViewModel.Artist))
-        album.Artist = albumViewModel?.Artist;
-      
-      if(albumViewModel?.Year is not null and not 0)
-        album.Year = albumViewModel.Year.Value;
+      if (!string.IsNullOrWhiteSpace(albumViewModel.Title))
+          album.Title = albumViewModel.Title;
 
-      if(albumViewModel?.TrackList is not null && albumViewModel.TrackList.Count != 0)
-        album.Tracklist = albumViewModel.TrackList;
+      if (!string.IsNullOrWhiteSpace(albumViewModel.Artist))
+          album.Artist = albumViewModel?.Artist;
+
+      if (albumViewModel?.Year is not null and not 0)
+          album.Year = albumViewModel.Year.Value;
+
+      if (albumViewModel?.TrackList is not null && albumViewModel.TrackList.Count != 0)
+          album.Tracklist = albumViewModel.TrackList;
 
       repo.Update(album);
 
       await repo.SaveChangesAsync();
 
-      return Results.Ok(new Result(true, "Registro atualizado com sucesso", album));
+      return Results.Ok(new Result(true, "Successfully updated", album));
   })
 .WithName("UpdateAlbum")
 .WithOpenApi(operation => new(operation)
@@ -147,14 +149,14 @@ app.MapDelete("v1/album/{id}", async (IAlbumRepository repo, Guid id) =>
     repo.Delete(album);
     await repo.SaveChangesAsync();
 
-    return Results.Ok();
+    return Results.NoContent();
 })
 .WithName("DeleteAlbum")
 .WithOpenApi(operation => new(operation)
 {
     Description = "Deletes an Album"
 })
-.Produces(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status204NoContent)
 .Produces(StatusCodes.Status404NotFound);
 
 app.Run();

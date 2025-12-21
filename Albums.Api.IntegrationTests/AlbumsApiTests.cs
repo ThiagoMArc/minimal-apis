@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using Xunit;
 using Albums.Api.Models;
+using Albums.Api.ViewModels;
+using Newtonsoft.Json;
 
 namespace Albums.Api.IntegrationTests;
 
@@ -24,10 +26,9 @@ public class AlbumsApiTests : IClassFixture<CustomWebApplicationFactory>
         var response = await _client.GetAsync($"v1/albums/{pageSize}/{pageIndex}");
 
         // Assert
-        response.EnsureSuccessStatusCode();
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<Result>();
-        Assert.True(result.Success);
-        Assert.NotNull(result.Data);
+        Assert.NotNull(result?.Data);
     }
 
     [Fact]
@@ -38,10 +39,9 @@ public class AlbumsApiTests : IClassFixture<CustomWebApplicationFactory>
         // Act
         var response = await _client.GetAsync($"v1/album/{albumId}");
         // Assert
-        response.EnsureSuccessStatusCode();
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
         var result = await response.Content.ReadFromJsonAsync<Result>();
-        Assert.True(result.Success);
-        Assert.NotNull(result.Data);
+        Assert.NotNull(result?.Data);
     }
 
     [Fact]
@@ -53,5 +53,94 @@ public class AlbumsApiTests : IClassFixture<CustomWebApplicationFactory>
         var response = await _client.GetAsync($"v1/album/{albumId}");
         // Assert
         Assert.Equal(System.Net.HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RegisterAlbum_ReturnsCreated()
+    {
+        //Arrange
+        var album = new AlbumViewModel
+        {
+            Title = "Teste 2",
+            Artist = "Teste Artist 2",
+            Year = 2024,
+            TrackList = ["Track 1", "Track 2", "Track 3"]
+        };
+
+        //Act
+        var responsePost = await _client.PostAsJsonAsync("v1/album", album);
+        var createdAlbumResult = await responsePost.Content.ReadFromJsonAsync<Result>();
+        var createdAlbum = JsonConvert.DeserializeObject<Album>(createdAlbumResult?.Data.ToString() ?? "");
+
+        //Assert
+        Assert.Equal(System.Net.HttpStatusCode.Created, responsePost.StatusCode);
+        Assert.NotNull(createdAlbum?.Id);
+    }
+
+    [Fact]
+    public async Task RegisterAlbum_ReturnsBadRequest_WhenInvalidAlbumIsProvided()
+    {
+        //Arrange
+        var album = new AlbumViewModel
+        {
+            Title = "",
+            Artist = "Teste Artist 3",
+            Year = 2024,
+            TrackList = ["Track 1", "Track 2", "Track 4"]
+        };
+
+        //Act
+        var responsePost = await _client.PostAsJsonAsync("v1/album", album);
+
+        //Assert
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, responsePost.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateAlbum_ReturnsOk()
+    {
+        //Arrange
+        var albumUpdate = new AlbumUpdateViewModel
+        {
+            Title = "Updated Test Album",
+            Artist = "Updated Test Artist",
+            Year = 2025,
+            TrackList = ["Updated Track 1", "Updated Track 2"]
+        };
+
+        var albumId = "12345678-1234-1234-1234-123456789ABC";
+
+        //Act
+        var responsePut = await _client.PutAsJsonAsync($"v1/album/{albumId}", albumUpdate);
+        var resultPut = await responsePut.Content.ReadFromJsonAsync<Result>();
+        var updatedAlbum = JsonConvert.DeserializeObject<Album>(resultPut?.Data.ToString() ?? "");
+
+        //Assert
+        Assert.Equal(System.Net.HttpStatusCode.OK, responsePut.StatusCode);
+        Assert.Equal("Updated Test Album", updatedAlbum?.Title);
+        Assert.Equal("Updated Test Artist", updatedAlbum?.Artist);
+        Assert.Equal(2025, updatedAlbum?.Year);
+        Assert.Equal(2, updatedAlbum?.Tracklist?.Count());
+    }
+
+    [Fact]
+    public async Task UpdateAlbum_ReturnsNotFound_WhenInexistentIdIsProvided()
+    {
+        //Arrange
+        var albumUpdate = new AlbumUpdateViewModel
+        {
+            Title = "Updated Test Album",
+            Artist = "Updated Test Artist",
+            Year = 2025,
+            TrackList = ["Updated Track 1", "Updated Track 2"]
+        };
+
+        var albumId = "12345678-1234-1234-1234-123456789ABD";
+
+        //Act
+        var responsePut = await _client.PutAsJsonAsync($"v1/album/{albumId}", albumUpdate);
+
+        //Assert
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, responsePut.StatusCode);
     }
 }

@@ -13,13 +13,11 @@ public class AlbumViewModel : Notifiable<Notification>
 
     public Album ToEntity()
     {
-        Validate();
-        
         return new Album
         {
-            Id = Guid.NewGuid(), 
-            Title = Title, 
-            Artist = Artist, 
+            Id = Guid.NewGuid(),
+            Title = Title,
+            Artist = Artist,
             Year = Year,
             Tracklist = TrackList
         };

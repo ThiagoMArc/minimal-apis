@@ -143,4 +143,42 @@ public class AlbumsApiTests : IClassFixture<CustomWebApplicationFactory>
         //Assert
         Assert.Equal(System.Net.HttpStatusCode.NotFound, responsePut.StatusCode);
     }
+
+    [Fact]
+    public async Task DeleteAlbum_ReturnsNoContent()
+    {
+        // Arrange
+        var album = new AlbumViewModel
+        {
+            Title = "Album to Delete",
+            Artist = "Test Artist",
+            Year = 2024,
+            TrackList = ["Track 1", "Track 2"]
+        };
+
+        var createResponse = await _client.PostAsJsonAsync("v1/album", album);
+        var createdAlbumResult = await createResponse.Content.ReadFromJsonAsync<Result>();
+        var createdAlbum = JsonConvert.DeserializeObject<Album>(createdAlbumResult?.Data.ToString() ?? "");
+
+        // Act
+        var deleteResponse = await _client.DeleteAsync($"v1/album/{createdAlbum?.Id}");
+
+        // Assert
+        Assert.Equal(System.Net.HttpStatusCode.NoContent, deleteResponse.StatusCode);
+        var getResponse = await _client.GetAsync($"v1/album/{createdAlbum?.Id}");
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, getResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteAlbum_ReturnsNotFound_WhenInexistentIdIsProvided()
+    {
+        // Arrange
+        var albumId = "12345678-1234-1234-1234-123456789ABD";
+
+        // Act
+        var deleteResponse = await _client.DeleteAsync($"v1/album/{albumId}");
+
+        // Assert
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, deleteResponse.StatusCode);
+    }
 }

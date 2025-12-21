@@ -19,6 +19,9 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("v1/albums/{pageSize}/{pageIndex}", (IAlbumRepository repo, int pageSize, int pageIndex) =>
 {
+    if (pageSize <= 0 || pageIndex <= 0)
+        return Results.BadRequest(new Result(false, "Page index and page size must be greater than 0", new { }));
+
     IQueryable<Album> albums = repo.GetAll();
     PagedList<Album> albumsPaged = PagedList<Album>.ToPagedList(albums, pageIndex, pageSize);
 
@@ -40,7 +43,8 @@ app.MapGet("v1/albums/{pageSize}/{pageIndex}", (IAlbumRepository repo, int pageS
 {
     Description = "Get All Albums"
 })
-.Produces<List<Album>>(StatusCodes.Status200OK);
+.Produces<List<Album>>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status400BadRequest);
 
 app.MapGet("v1/album/{id}", async (AppDbContext dbContext, Guid id) =>
 {
@@ -61,10 +65,10 @@ app.MapPost("v1/album/info", async (IAlbumRepository repo, AlbumFilterViewModel 
 
     if (albumFilter != null)
     {
-        if (!string.IsNullOrEmpty(albumFilter.Artist))
+        if (!string.IsNullOrWhiteSpace(albumFilter.Artist))
             predicate = a => string.Equals(a.Artist, albumFilter.Artist, StringComparison.InvariantCultureIgnoreCase);
 
-        if (!string.IsNullOrEmpty(albumFilter.Title))
+        if (!string.IsNullOrWhiteSpace(albumFilter.Title))
             predicate += a => string.Equals(a.Title, albumFilter.Title, StringComparison.InvariantCultureIgnoreCase);
 
         if (albumFilter.Year != null)
@@ -106,7 +110,8 @@ app.MapPost("v1/album", async (IAlbumRepository repo, AlbumViewModel albumViewMo
 {
     Description = "Register an Album"
 })
-.Produces<Album>(StatusCodes.Status201Created);
+.Produces<Album>(StatusCodes.Status201Created)
+.Produces(StatusCodes.Status400BadRequest);
 
 app.MapPut("v1/album/{id}",
   async (IAlbumRepository repo, AlbumUpdateViewModel albumViewModel, Guid id) =>
@@ -140,8 +145,7 @@ app.MapPut("v1/album/{id}",
     Description = "Updates an Album"
 })
 .Produces<Album>(StatusCodes.Status200OK)
-.Produces(StatusCodes.Status404NotFound)
-.Produces(StatusCodes.Status400BadRequest);
+.Produces(StatusCodes.Status404NotFound);
 
 app.MapDelete("v1/album/{id}", async (IAlbumRepository repo, Guid id) =>
 {

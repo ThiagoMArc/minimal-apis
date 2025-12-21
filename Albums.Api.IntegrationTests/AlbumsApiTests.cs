@@ -31,6 +31,20 @@ public class AlbumsApiTests : IClassFixture<CustomWebApplicationFactory>
         Assert.NotNull(result?.Data);
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(10, 0)]
+    [InlineData(0, 0)]
+    [InlineData(-1, -1)]
+    public async Task GetAlbums_ReturnsBadRequest_WhenInvalidPageParametersAreProvided(int pageSize, int pageIndex)
+    {
+        // Arrange & Act
+        var response = await _client.GetAsync($"v1/albums/{pageSize}/{pageIndex}");
+
+        // Assert
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task GetAlbumById_ReturnsSuccessAndAlbum()
     {

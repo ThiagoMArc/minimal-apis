@@ -23,7 +23,7 @@ app.MapGet("v1/albums/{pageSize}/{pageIndex}", (IAlbumRepository repo, int pageS
     PagedList<Album> albumsPaged = PagedList<Album>.ToPagedList(albums, pageIndex, pageSize);
 
     Result result = new(true,
-                        "Dados encontrados com sucesso",
+                        "Data successfully retrieved",
                         new
                         {
                             currentPage = albumsPaged.CurrentPage,
@@ -45,7 +45,7 @@ app.MapGet("v1/albums/{pageSize}/{pageIndex}", (IAlbumRepository repo, int pageS
 app.MapGet("v1/album/{id}", async (AppDbContext dbContext, Guid id) =>
 {
     return await dbContext.Albums.FindAsync(id) is Album album ?
-        Results.Ok(new Result(true, "Registro encontrado com sucesso", album)) : Results.NotFound();
+        Results.Ok(new Result(true, "Data successfully retrieved", album)) : Results.NotFound();
 })
 .WithName("GetAlbumById")
 .WithOpenApi(operation => new(operation)
@@ -74,7 +74,7 @@ app.MapPost("v1/album/info", async (IAlbumRepository repo, AlbumFilterViewModel 
     IEnumerable<Album>? result = predicate != null ? repo.Where(predicate) :
                                      repo.GetAll().AsEnumerable();
 
-    return Results.Ok(new Result(true, "Busca realizada com sucesso", result));
+    return Results.Ok(new Result(true, "Data successfully retrieved", result));
 })
 .WithName("FilterAlbum")
 .WithOpenApi(operation => new(operation)
